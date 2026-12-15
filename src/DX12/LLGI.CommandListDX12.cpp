@@ -691,6 +691,22 @@ void CommandListDX12::EndRenderPass()
 	CommandList::EndRenderPass();
 }
 
+void CommandListDX12::CreateConstantBufferViews(const D3D12_CPU_DESCRIPTOR_HANDLE* handles)
+{
+	for (size_t i = 0; i < constantBuffers_.size(); i++)
+	{
+		D3D12_CONSTANT_BUFFER_VIEW_DESC desc = {};
+		if (auto cb = static_cast<BufferDX12*>(constantBuffers_[i]))
+		{
+			desc.BufferLocation = cb->Get()->GetGPUVirtualAddress() + cb->GetOffset() + constantOffsets_[i];
+			desc.SizeInBytes = constantSizes_[i]
+								   ? static_cast<UINT>(GetAlignedSize(constantSizes_[i], D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT))
+								   : cb->GetActualSize();
+		}
+		graphics_->GetDevice()->CreateConstantBufferView(&desc, handles[i]);
+	}
+}
+
 void CommandListDX12::Draw(int32_t primitiveCount, int32_t instanceCount)
 {
 	if (currentCommandList_ == nullptr)
@@ -719,7 +735,7 @@ void CommandListDX12::Draw(int32_t primitiveCount, int32_t instanceCount)
 	{
 		D3D12_VERTEX_BUFFER_VIEW vertexView;
 		vertexView.BufferLocation = vb->Get()->GetGPUVirtualAddress() + vb_.offset;
-		vertexView.StrideInBytes = vb_.stride;
+		vertexView.StrideInBytes = pip->VertexBufferStride > 0 ? pip->VertexBufferStride : vb_.stride;
 		vertexView.SizeInBytes = vb_.vertexBuffer->GetSize() - vb_.offset;
 		if (vb_.vertexBuffer != nullptr)
 		{
@@ -796,29 +812,7 @@ void CommandListDX12::Draw(int32_t primitiveCount, int32_t instanceCount)
 		currentCommandList_->SetGraphicsRootDescriptorTable(1, gpuDescriptorHandleSampler[0]);
 	}
 
-	// constant buffer
-	for (size_t unit_ind = 0; unit_ind < constantBuffers_.size(); unit_ind++)
-	{
-		auto cb = constantBuffers_[unit_ind];
-		if (cb != nullptr)
-		{
-			auto _cb = static_cast<BufferDX12*>(cb);
-			D3D12_CONSTANT_BUFFER_VIEW_DESC desc = {};
-			desc.BufferLocation = _cb->Get()->GetGPUVirtualAddress() + _cb->GetOffset();
-			desc.SizeInBytes = _cb->GetActualSize();
-			auto cpuHandle = cpuDescriptorHandleConstant[unit_ind];
-			graphics_->GetDevice()->CreateConstantBufferView(&desc, cpuHandle);
-		}
-		else
-		{
-			// set dummy values
-			D3D12_CONSTANT_BUFFER_VIEW_DESC desc = {};
-			desc.BufferLocation = D3D12_GPU_VIRTUAL_ADDRESS();
-			desc.SizeInBytes = 0;
-			auto cpuHandle = cpuDescriptorHandleConstant[unit_ind];
-			graphics_->GetDevice()->CreateConstantBufferView(&desc, cpuHandle);
-		}
-	}
+	CreateConstantBufferViews(cpuDescriptorHandleConstant.data());
 
 	{
 		for (size_t unit_ind = 0; unit_ind < currentTextures_.size(); unit_ind++)
@@ -1186,29 +1180,7 @@ void CommandListDX12::Dispatch(int32_t groupX, int32_t groupY, int32_t groupZ, i
 		currentCommandList_->SetComputeRootDescriptorTable(1, gpuDescriptorHandleSampler[0]);
 	}
 
-	// constant buffer
-	for (size_t unit_ind = 0; unit_ind < constantBuffers_.size(); unit_ind++)
-	{
-		auto cb = constantBuffers_[unit_ind];
-		if (cb != nullptr)
-		{
-			auto _cb = static_cast<BufferDX12*>(cb);
-			D3D12_CONSTANT_BUFFER_VIEW_DESC desc = {};
-			desc.BufferLocation = _cb->Get()->GetGPUVirtualAddress() + _cb->GetOffset();
-			desc.SizeInBytes = _cb->GetActualSize();
-			auto cpuHandle = cpuDescriptorHandleConstant[unit_ind];
-			graphics_->GetDevice()->CreateConstantBufferView(&desc, cpuHandle);
-		}
-		else
-		{
-			// set dummy values
-			D3D12_CONSTANT_BUFFER_VIEW_DESC desc = {};
-			desc.BufferLocation = D3D12_GPU_VIRTUAL_ADDRESS();
-			desc.SizeInBytes = 0;
-			auto cpuHandle = cpuDescriptorHandleConstant[unit_ind];
-			graphics_->GetDevice()->CreateConstantBufferView(&desc, cpuHandle);
-		}
-	}
+	CreateConstantBufferViews(cpuDescriptorHandleConstant.data());
 
 	// SRV
 	for (size_t unit_ind = 0; unit_ind < currentTextures_.size(); unit_ind++)

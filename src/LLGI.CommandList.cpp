@@ -218,6 +218,7 @@ void CommandList::BeginRecording(bool withPlatform)
 	isPipelineDirtied = true;
 	ResetTextures();
 	ResetStorageBuffers();
+	constantRegistered_.fill(false);
 
 	swapIndex_ = (swapIndex_ + 1) % swapCount_;
 
@@ -314,9 +315,30 @@ void CommandList::SetConstantBuffer(Buffer* constantBuffer, int32_t unit)
 		return;
 	}
 
-	SafeAssign(constantBuffers_[unit], constantBuffer);
+	// A page only needs one reference per slot per recording, even when the offset changes on every draw.
+	if (!constantRegistered_[unit] || constantBuffers_[unit] != constantBuffer)
+	{
+		SafeAssign(constantBuffers_[unit], constantBuffer);
+		RegisterReferencedObject(constantBuffer);
+		constantRegistered_[unit] = true;
+	}
+	constantOffsets_[unit] = 0;
+	constantSizes_[unit] = 0;
+}
 
-	RegisterReferencedObject(constantBuffer);
+bool CommandList::SetConstantBufferRange(Buffer* buffer, int32_t unit, uint64_t offset, uint64_t size)
+{
+	if (!buffer || unit < 0 || unit >= NumConstantBuffer || offset % 256 != 0 || size == 0 || size % 4 != 0)
+		return false;
+
+	const auto capacity = static_cast<uint64_t>(buffer->GetSize());
+	if (offset > capacity || size > capacity - offset)
+		return false;
+
+	SetConstantBuffer(buffer, unit);
+	constantOffsets_[unit] = static_cast<uint32_t>(offset);
+	constantSizes_[unit] = static_cast<uint32_t>(size);
+	return true;
 }
 
 void CommandList::SetStorageBuffer(

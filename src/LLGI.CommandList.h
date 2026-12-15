@@ -83,6 +83,9 @@ protected:
 	bool isInBegin_ = false;
 
 	std::array<Buffer*, NumConstantBuffer> constantBuffers_;
+	std::array<uint32_t, NumConstantBuffer> constantOffsets_{};
+	std::array<uint32_t, NumConstantBuffer> constantSizes_{};
+	std::array<bool, NumConstantBuffer> constantRegistered_{};
 	std::array<BindingTexture, NumTexture> currentTextures_;
 	std::array<BindingStorageBuffer, NumStorageBuffer> storageBuffers_;
 
@@ -144,6 +147,9 @@ public:
 	virtual void SetIndexBuffer(Buffer* indexBuffer, int32_t stride, int32_t offset = 0);
 	virtual void SetPipelineState(PipelineState* pipelineState);
 	virtual void SetConstantBuffer(Buffer* constantBuffer, int32_t unit);
+
+	//! Bind a 256-byte aligned range with a nonzero multiple-of-four size. Invalid ranges leave the slot unchanged.
+	bool SetConstantBufferRange(Buffer* buffer, int32_t unit, uint64_t offset, uint64_t size);
 
 	/**
 		@brief specify a storage buffer.

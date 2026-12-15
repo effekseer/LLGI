@@ -258,8 +258,8 @@ void CommandListMetal::Draw(int32_t primitiveCount, int32_t instanceCount)
 		auto cb = static_cast<BufferMetal*>(constantBuffers_[i]);
 		if (cb != nullptr)
 		{
-			[renderEncoder_ setVertexBuffer:cb->GetBuffer() offset:cb->GetOffset() atIndex:i];
-			[renderEncoder_ setFragmentBuffer:cb->GetBuffer() offset:cb->GetOffset() atIndex:i];
+			[renderEncoder_ setVertexBuffer:cb->GetBuffer() offset:(cb->GetOffset() + constantOffsets_[i]) atIndex:i];
+			[renderEncoder_ setFragmentBuffer:cb->GetBuffer() offset:(cb->GetOffset() + constantOffsets_[i]) atIndex:i];
 		}
 	}
 
@@ -640,7 +640,7 @@ void CommandListMetal::Dispatch(int32_t groupX, int32_t groupY, int32_t groupZ, 
 		auto cb = static_cast<BufferMetal*>(constantBuffers_[i]);
 		if (cb != nullptr)
 		{
-			[computeEncoder_ setBuffer:cb->GetBuffer() offset:cb->GetOffset() atIndex:i];
+			[computeEncoder_ setBuffer:cb->GetBuffer() offset:(cb->GetOffset() + constantOffsets_[i]) atIndex:i];
 		}
 	}
 

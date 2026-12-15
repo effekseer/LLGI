@@ -298,7 +298,8 @@ bool CommandListWebGPU::BindResources(PipelineStateWebGPU& pipeline, PassType pa
 		wgpu::BindGroupEntry entry = {};
 		entry.binding = static_cast<uint32_t>(unit_ind);
 		entry.buffer = cb->GetBuffer();
-		entry.size = cb->GetAllocatedSize();
+		entry.offset = constantOffsets_[unit_ind];
+		entry.size = constantSizes_[unit_ind] ? constantSizes_[unit_ind] : cb->GetAllocatedSize();
 		bindGroupEntries_[0].push_back(entry);
 	}
 

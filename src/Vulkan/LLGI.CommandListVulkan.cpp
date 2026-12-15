@@ -128,8 +128,8 @@ void CommandListVulkan::AssignConstantBuffersToCommandList(const vk::DescriptorS
 		auto cb = constantBuffers_[unit_ind] ? static_cast<BufferVulkan*>(constantBuffers_[unit_ind]) : fallbackBuffer_;
 
 		descBuffers[descBufferOffset].buffer = cb->GetBuffer();
-		descBuffers[descBufferOffset].offset = cb->GetOffset();
-		descBuffers[descBufferOffset].range = cb->GetSize();
+		descBuffers[descBufferOffset].offset = cb->GetOffset() + constantOffsets_[unit_ind];
+		descBuffers[descBufferOffset].range = constantSizes_[unit_ind] ? constantSizes_[unit_ind] : cb->GetSize();
 
 		vk::WriteDescriptorSet desc;
 		desc.descriptorType = vk::DescriptorType::eUniformBufferDynamic;

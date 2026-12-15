@@ -44,6 +44,7 @@ private:
 	ID3D12RootSignature* mipmapRootSignature_ = nullptr;
 	std::unordered_map<DXGI_FORMAT, ID3D12PipelineState*> mipmapPipelineStates_;
 
+	void CreateConstantBufferViews(const D3D12_CPU_DESCRIPTOR_HANDLE* handles);
 	D3D12_SHADER_RESOURCE_VIEW_DESC GetSRVDescFromTexture(const TextureDX12* texture);
 	D3D12_SAMPLER_DESC GeSamplerDescFromBindingTexture(const BindingTexture& texture);
 	D3D12_SHADER_RESOURCE_VIEW_DESC GetSRVDescFromStorageBuffer(const BindingStorageBuffer& buffer, bool isRawBuffer);
